@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   // ADMIN | TEACHER | STUDENT
+
+  student   Student?
+  teacher   Teacher?
+}
+
+model Student {
+  id     Int    @id @default(autoincrement())
+  year   Int
+
+  userId Int    @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  enrollments Enrollment[]
+  grades      Grade[]
+}
+
+model Teacher {
+  id         Int    @id @default(autoincrement())
+  department String
+
+  userId Int    @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  courses Course[]
+}
+
+model Course {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?   // <-- теперь может быть NULL
+
+  teacherId Int
+  teacher   Teacher   @relation(fields: [teacherId], references: [id])
+
+  schedule     Schedule[]   // <-- теперь массив расписаний
+  enrollments  Enrollment[]
+  grades       Grade[]
+}
+
+model Schedule {
+  id       Int    @id @default(autoincrement())
+  weekday  String
+  time     String
+  room     String
+
+  courseId Int
+  course   Course @relation(fields: [courseId], references: [id])
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  enrolledAt DateTime @default(now())
+
+  studentId Int
+  courseId  Int
+
+  student Student @relation(fields: [studentId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+}
+
+model Grade {
+  id        Int      @id @default(autoincrement())
+  value     Int
+  date      DateTime @default(now())
+
+  studentId Int
+  courseId  Int
+
+  student Student @relation(fields: [studentId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+}
